@@ -1,107 +1,325 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-  ​<link rel="manifest" href="/static/manifest.json">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SMC M15 Engine</title>
+<style>
+  :root {
+    --bg: #05070c;
+    --panel: #0b1322;
+    --line: #1b2942;
+    --blue: #2f7bff;
+    --green: #22e07a;
+    --red: #ff4d5e;
+    --text: #e8eefc;
+    --muted: #7d8aa6;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-variant-numeric: tabular-nums;
+    overflow-x: hidden;
+  }
+  :focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
 
-    <title>D'TAY89 Remote Control Dashboard</title>
-    <style>
-        body { font-family: Arial, sans-serif; background: #121212; color: #e0e0e0; margin: 0; padding: 20px; }
-        .container { max-width: 500px; margin: auto; background: #1e1e1e; padding: 20px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
-        h2 { color: #00bcd4; text-align: center; }
-        .control-group { margin-bottom: 15px; }
-        label { display: block; margin-bottom: 5px; font-weight: bold; }
-        select, input { width: 100%; padding: 8px; background: #2d2d2d; border: 1px solid #444; color: #fff; border-radius: 4px; box-sizing: border-box; }
-        .btn-row { display: flex; gap: 10px; margin-top: 15px; }
-        button { flex: 1; padding: 10px; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; }
-        .btn-play { background: #4caf50; color: white; }
-        .btn-pause { background: #ff9800; color: white; }
-        .btn-buy { background: #2196f3; color: white; }
-        .btn-sell { background: #f44336; color: white; }
-        .status-box { margin-top: 20px; background: #2d2d2d; padding: 10px; border-radius: 4px; font-family: monospace; font-size: 13px; }
-    </style>
+  .wrap {
+    max-width: 440px;
+    margin: 0 auto;
+    padding: calc(env(safe-area-inset-top, 0px) + 18px) 16px calc(env(safe-area-inset-bottom, 0px) + 32px);
+  }
+
+  header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .brand img { width: 34px; height: 34px; flex: none; }
+  h1 {
+    font-size: 16px; margin: 0; letter-spacing: .6px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .head-right { display: flex; gap: 8px; align-items: center; }
+
+  .pill {
+    font-size: 11px; font-weight: 700; letter-spacing: .8px; white-space: nowrap;
+    padding: 6px 10px; border-radius: 999px; border: 1px solid;
+  }
+  .pill.on  { color: var(--green); border-color: var(--green); background: rgba(34,224,122,.08); }
+  .pill.off { color: var(--red);   border-color: var(--red);   background: rgba(255,77,94,.08); }
+
+  .lock-btn {
+    background: none; border: 1px solid var(--line); color: var(--muted);
+    border-radius: 999px; font-size: 11px; padding: 6px 10px; cursor: pointer;
+  }
+
+  .hero { display: flex; justify-content: center; margin: 30px 0 24px; }
+  .power {
+    position: relative;
+    width: 180px; height: 180px; border-radius: 50%; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    color: var(--muted);
+    background: radial-gradient(circle at 50% 30%, #15264a, #070b14 72%);
+    border: 2px solid var(--line);
+    box-shadow: 0 0 40px rgba(47,123,255,.12);
+    transition: color .25s ease, border-color .25s ease, box-shadow .25s ease, transform .12s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .power:active { transform: scale(.97); }
+  .power svg { width: 46px; height: 46px; }
+  .power b { font-size: 13px; letter-spacing: 2px; }
+  .power.running {
+    color: var(--green); border-color: var(--green);
+    box-shadow: 0 0 46px rgba(34,224,122,.3);
+  }
+  .power.running::after {
+    content: ""; position: absolute; inset: -10px; border-radius: 50%;
+    border: 1px solid var(--green); opacity: 0;
+    animation: ping 2.4s ease-out infinite; pointer-events: none;
+  }
+  @keyframes ping {
+    0%   { transform: scale(.96); opacity: .55; }
+    100% { transform: scale(1.12); opacity: 0; }
+  }
+
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .box {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    padding: 12px; min-width: 0;
+  }
+  .label { font-size: 10px; letter-spacing: 1.4px; color: var(--muted); }
+  .val { font-size: 17px; font-weight: 800; margin-top: 6px; }
+  .g { color: var(--green); }
+  .b { color: var(--blue); }
+  .r { color: var(--red); }
+
+  .panel {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+    padding: 14px; margin-top: 14px;
+  }
+  .panel-title { font-size: 11px; letter-spacing: 1.6px; color: var(--muted); margin-bottom: 12px; }
+
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  input, select {
+    display: block; width: 100%; margin-top: 6px; padding: 11px 12px; border-radius: 10px;
+    background: #070d1a; color: var(--text); border: 1px solid var(--line); font-size: 16px;
+  }
+  input:focus, select:focus { outline: none; border-color: var(--blue); }
+
+  .save {
+    width: 100%; padding: 13px; border: 0; border-radius: 12px; cursor: pointer;
+    font-weight: 800; letter-spacing: 1.4px; color: #03101f;
+    background: linear-gradient(90deg, var(--blue), var(--green));
+  }
+  .msg { font-size: 12px; min-height: 16px; margin-top: 10px; color: var(--green); }
+  .msg.bad { color: var(--red); }
+
+  ul { list-style: none; margin: 0; padding: 0; }
+  li {
+    border-top: 1px solid var(--line); padding: 9px 0;
+    font-size: 12px; overflow-wrap: anywhere;
+  }
+  li:first-child { border-top: 0; padding-top: 0; }
+  li .t { color: var(--muted); font-size: 11px; margin-bottom: 2px; }
+  .empty { color: var(--muted); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .power, .power.running::after { transition: none; animation: none; }
+  }
+</style>
 </head>
 <body>
-<div class="container">
-    <h2>D'TAY89 Remote Dashboard</h2>
-    
-    <div class="control-group">
-        <label>Strategy:</label>
-        <select id="strategySelect" onchange="updateSettings()">
-            <option value="PURE_EXECUTION" {% if state.strategy == 'PURE_EXECUTION' %}selected{% endif %}>Pure Execution (M15 Rules)</option>
-            <option value="SUPPORT_RESISTANCE" {% if state.strategy == 'SUPPORT_RESISTANCE' %}selected{% endif %}>Support & Resistance</option>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <img src="/static/robot.png" alt="" onerror="this.style.display='none'">
+      <h1>SMC M15 ENGINE</h1>
+    </div>
+    {% if authed %}
+    <div class="head-right">
+      <span id="eaPill" class="pill off">EA OFFLINE</span>
+      <form method="post" action="/logout" style="margin:0">
+        <button class="lock-btn" type="submit">LOCK</button>
+      </form>
+    </div>
+    {% endif %}
+  </header>
+
+  {% if not authed %}
+    <section class="panel">
+      <div class="panel-title">UNLOCK</div>
+      {% if no_password %}
+        <div class="msg bad">DASHBOARD_PASSWORD is not set in Render yet.</div>
+      {% else %}
+        <form method="post" action="/login">
+          <label>Password
+            <input type="password" name="password" autocomplete="current-password" required>
+          </label>
+          <button class="save" type="submit">UNLOCK</button>
+        </form>
+        {% if error %}<div class="msg bad">Wrong password.</div>{% endif %}
+      {% endif %}
+    </section>
+  {% else %}
+
+    <div class="hero">
+      <button class="power" id="power" type="button" aria-label="Start or stop the engine">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M12 2v9"/>
+          <path d="M5.6 6.6a8.5 8.5 0 1 0 12.8 0"/>
+        </svg>
+        <b id="powerText">PAUSED</b>
+      </button>
+    </div>
+
+    <div class="grid">
+      <div class="box"><div class="label">COMMANDED</div><div class="val" id="cmd">-</div></div>
+      <div class="box"><div class="label">EA STATE</div><div class="val" id="eaState">-</div></div>
+      <div class="box"><div class="label">BUY OPEN</div><div class="val" id="buys">0</div></div>
+      <div class="box"><div class="label">SELL OPEN</div><div class="val" id="sells">0</div></div>
+    </div>
+
+    <section class="panel">
+      <div class="panel-title">SETTINGS</div>
+      <label>Symbol (exact MT5 name)
+        <input id="symbol" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </label>
+      <div class="row">
+        <label>Lot size
+          <input id="lot" type="number" step="0.01" min="0.01" max="10" inputmode="decimal">
+        </label>
+        <label>Max trades
+          <input id="maxTrades" type="number" step="1" min="1" max="10" inputmode="numeric">
+        </label>
+      </div>
+      <label>Direction
+        <select id="direction">
+          <option>BOTH</option>
+          <option>BUY</option>
+          <option>SELL</option>
         </select>
-    </div>
+      </label>
+      <button class="save" id="save" type="button">SAVE SETTINGS</button>
+      <div class="msg" id="msg"></div>
+    </section>
 
-    <div class="control-group">
-        <label>Timeframe:</label>
-        <select id="timeframeSelect" onchange="updateSettings()">
-            <option value="M1" {% if state.timeframe == 'M1' %}selected{% endif %}>M1</option>
-            <option value="M5" {% if state.timeframe == 'M5' %}selected{% endif %}>M5</option>
-            <option value="M15" {% if state.timeframe == 'M15' %}selected{% endif %}>M15</option>
-            <option value="M30" {% if state.timeframe == 'M30' %}selected{% endif %}>M30</option>
-            <option value="H1" {% if state.timeframe == 'H1' %}selected{% endif %}>H1</option>
-            <option value="H4" {% if state.timeframe == 'H4' %}selected{% endif %}>H4</option>
-            <option value="D1" {% if state.timeframe == 'D1' %}selected{% endif %}>D1</option>
-        </select>
-    </div>
+    <section class="panel">
+      <div class="panel-title">ACTIVITY</div>
+      <ul id="log"><li class="empty">No activity yet.</li></ul>
+    </section>
 
-    <div class="control-group">
-        <label>Lot Size:</label>
-        <input type="number" step="0.01" id="lotSizeInput" value="{{ state.lotSize }}" onchange="updateSettings()">
-    </div>
-
-    <div class="control-group">
-        <label>Max Trades:</label>
-        <input type="number" id="maxTradesInput" value="{{ state.maxTrades }}" onchange="updateSettings()">
-    </div>
-
-    <div class="btn-row">
-        <button class="btn-play" onclick="sendControl('PLAY')">PLAY</button>
-        <button class="btn-pause" onclick="sendControl('PAUSE')">PAUSE</button>
-    </div>
-
-    <div class="btn-row">
-        <button class="btn-buy" onclick="sendControl('MANUAL_BUY')">FORCE BUY</button>
-        <button class="btn-sell" onclick="sendControl('MANUAL_SELL')">FORCE SELL</button>
-    </div>
-
-    <div class="status-box">
-        <p><strong>Engine State:</strong> <span id="statusEnabled">{{ state.enabled }}</span></p>
-        <p><strong>Last Executed:</strong> <span id="statusLast">{{ state.lastExecuted }}</span></p>
-    </div>
+  {% endif %}
 </div>
 
+{% if authed %}
 <script>
-    function sendControl(command) {
-        fetch('/api/control', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ pair: 'DTAY89', command: command })
-        }).then(res => res.json()).then(data => {
-            document.getElementById('statusEnabled').innerText = data.state.enabled;
-            document.getElementById('statusLast').innerText = data.state.lastExecuted;
-        });
-    }
+(function () {
+  const $ = (id) => document.getElementById(id);
+  let config = null;
+  let filled = false;
 
-    function updateSettings() {
-        const strategy = document.getElementById('strategySelect').value;
-        const timeframe = document.getElementById('timeframeSelect').value;
-        const lotSize = parseFloat(document.getElementById('lotSizeInput').value);
-        const maxTrades = parseInt(document.getElementById('maxTradesInput').value);
+  async function api(path, body) {
+    const opts = body === undefined ? {} : {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    };
+    const r = await fetch(path, opts);
+    if (r.status === 401) { location.reload(); return null; }
+    return r.json();
+  }
 
-        fetch('/api/control', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                pair: 'DTAY89',
-                strategy: strategy,
-                timeframe: timeframe,
-                lotSize: lotSize,
-                maxTrades: maxTrades
-            })
-        });
+  function fill(c) {
+    $("symbol").value = c.symbol;
+    $("lot").value = c.lot_size;
+    $("maxTrades").value = c.max_trades;
+    $("direction").value = c.direction;
+  }
+
+  function showMsg(text, bad) {
+    const m = $("msg");
+    m.textContent = text;
+    m.className = "msg" + (bad ? " bad" : "");
+  }
+
+  function renderLog(items) {
+    const ul = $("log");
+    ul.textContent = "";
+    if (!items.length) {
+      const li = document.createElement("li");
+      li.className = "empty";
+      li.textContent = "No activity yet.";
+      ul.appendChild(li);
+      return;
     }
+    for (const item of items) {
+      const li = document.createElement("li");
+      const t = document.createElement("div");
+      t.className = "t";
+      t.textContent = item.time + "  " + item.kind.toUpperCase();
+      const txt = document.createElement("div");
+      txt.textContent = item.text;
+      li.append(t, txt);
+      ul.appendChild(li);
+    }
+  }
+
+  function render(s) {
+    config = s.config;
+    const running = config.enabled;
+    $("power").classList.toggle("running", running);
+    $("powerText").textContent = running ? "RUNNING" : "PAUSED";
+    $("cmd").textContent = running ? "RUNNING" : "PAUSED";
+    $("cmd").className = "val " + (running ? "g" : "b");
+
+    let ea = "OFFLINE";
+    if (s.ea_online) ea = s.ea.enabled ? "RUNNING" : "PAUSED";
+    $("eaState").textContent = ea;
+    $("eaState").className = "val " + (ea === "RUNNING" ? "g" : ea === "PAUSED" ? "b" : "r");
+
+    $("eaPill").textContent = s.ea_online ? "EA ONLINE" : "EA OFFLINE";
+    $("eaPill").className = "pill " + (s.ea_online ? "on" : "off");
+
+    $("buys").textContent = s.ea.buy_positions;
+    $("sells").textContent = s.ea.sell_positions;
+    renderLog(s.activity);
+    if (!filled) { fill(config); filled = true; }
+  }
+
+  async function refresh() {
+    try {
+      const s = await api("/api/status");
+      if (s) render(s);
+    } catch (e) { /* network blip: the next tick retries */ }
+  }
+
+  $("power").onclick = async () => {
+    if (!config) return;
+    const r = await api("/api/control", { enabled: !config.enabled });
+    if (r && r.error) showMsg(r.error, true);
+    refresh();
+  };
+
+  $("save").onclick = async () => {
+    const r = await api("/api/control", {
+      symbol: $("symbol").value.trim(),
+      lot_size: parseFloat($("lot").value),
+      max_trades: parseInt($("maxTrades").value, 10),
+      direction: $("direction").value,
+    });
+    if (!r) return;
+    if (r.error) { showMsg(r.error, true); return; }
+    fill(r.config);
+    showMsg("Saved. The EA picks it up within 3 seconds.", false);
+    refresh();
+  };
+
+  refresh();
+  setInterval(refresh, 3000);
+})();
 </script>
+{% endif %}
 </body>
 </html>
