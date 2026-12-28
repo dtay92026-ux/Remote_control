@@ -39,7 +39,6 @@
     font-size: 16px; margin: 0; letter-spacing: .6px;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .head-right { display: flex; gap: 8px; align-items: center; }
 
   .pill {
     font-size: 11px; font-weight: 700; letter-spacing: .8px; white-space: nowrap;
@@ -47,11 +46,6 @@
   }
   .pill.on  { color: var(--green); border-color: var(--green); background: rgba(34,224,122,.08); }
   .pill.off { color: var(--red);   border-color: var(--red);   background: rgba(255,77,94,.08); }
-
-  .lock-btn {
-    background: none; border: 1px solid var(--line); color: var(--muted);
-    border-radius: 999px; font-size: 11px; padding: 6px 10px; cursor: pointer;
-  }
 
   .hero { display: flex; justify-content: center; margin: 30px 0 24px; }
   .power {
@@ -137,83 +131,57 @@
       <img src="/static/robot.png" alt="" onerror="this.style.display='none'">
       <h1>SMC M15 ENGINE</h1>
     </div>
-    {% if authed %}
-    <div class="head-right">
-      <span id="eaPill" class="pill off">EA OFFLINE</span>
-      <form method="post" action="/logout" style="margin:0">
-        <button class="lock-btn" type="submit">LOCK</button>
-      </form>
-    </div>
-    {% endif %}
+    <span id="eaPill" class="pill off">EA OFFLINE</span>
   </header>
 
-  {% if not authed %}
-    <section class="panel">
-      <div class="panel-title">UNLOCK</div>
-      {% if no_password %}
-        <div class="msg bad">DASHBOARD_PASSWORD is not set in Render yet.</div>
-      {% else %}
-        <form method="post" action="/login">
-          <label>Password
-            <input type="password" name="password" autocomplete="current-password" required>
-          </label>
-          <button class="save" type="submit">UNLOCK</button>
-        </form>
-        {% if error %}<div class="msg bad">Wrong password.</div>{% endif %}
-      {% endif %}
-    </section>
-  {% else %}
+  <div class="hero">
+    <button class="power" id="power" type="button" aria-label="Start or stop the engine">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M12 2v9"/>
+        <path d="M5.6 6.6a8.5 8.5 0 1 0 12.8 0"/>
+      </svg>
+      <b id="powerText">PAUSED</b>
+    </button>
+  </div>
 
-    <div class="hero">
-      <button class="power" id="power" type="button" aria-label="Start or stop the engine">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-          <path d="M12 2v9"/>
-          <path d="M5.6 6.6a8.5 8.5 0 1 0 12.8 0"/>
-        </svg>
-        <b id="powerText">PAUSED</b>
-      </button>
-    </div>
+  <div class="grid">
+    <div class="box"><div class="label">COMMANDED</div><div class="val b" id="cmd">-</div></div>
+    <div class="box"><div class="label">EA STATE</div><div class="val b" id="eaState">-</div></div>
+    <div class="box"><div class="label">BUY OPEN</div><div class="val" id="buys">0</div></div>
+    <div class="box"><div class="label">SELL OPEN</div><div class="val" id="sells">0</div></div>
+  </div>
 
-    <div class="grid">
-      <div class="box"><div class="label">COMMANDED</div><div class="val" id="cmd">-</div></div>
-      <div class="box"><div class="label">EA STATE</div><div class="val" id="eaState">-</div></div>
-      <div class="box"><div class="label">BUY OPEN</div><div class="val" id="buys">0</div></div>
-      <div class="box"><div class="label">SELL OPEN</div><div class="val" id="sells">0</div></div>
-    </div>
-
-    <section class="panel">
-      <div class="panel-title">SETTINGS</div>
-      <label>Symbol (exact MT5 name)
-        <input id="symbol" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <section class="panel">
+    <div class="panel-title">SETTINGS</div>
+    <label>Symbol (exact MT5 name)
+      <input id="symbol" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false">
+    </label>
+    <div class="row">
+      <label>Lot size
+        <input id="lot" type="number" step="0.01" min="0.01" max="10" inputmode="decimal">
       </label>
-      <div class="row">
-        <label>Lot size
-          <input id="lot" type="number" step="0.01" min="0.01" max="10" inputmode="decimal">
-        </label>
-        <label>Max trades
-          <input id="maxTrades" type="number" step="1" min="1" max="10" inputmode="numeric">
-        </label>
-      </div>
-      <label>Direction
-        <select id="direction">
-          <option>BOTH</option>
-          <option>BUY</option>
-          <option>SELL</option>
-        </select>
+      <label>Max trades
+        <input id="maxTrades" type="number" step="1" min="1" max="10" inputmode="numeric">
       </label>
-      <button class="save" id="save" type="button">SAVE SETTINGS</button>
-      <div class="msg" id="msg"></div>
-    </section>
+    </div>
+    <label>Direction
+      <select id="direction">
+        <option>BOTH</option>
+        <option>BUY</option>
+        <option>SELL</option>
+      </select>
+    </label>
+    <button class="save" id="save" type="button">SAVE SETTINGS</button>
+    <div class="msg" id="msg"></div>
+  </section>
 
-    <section class="panel">
-      <div class="panel-title">ACTIVITY</div>
-      <ul id="log"><li class="empty">No activity yet.</li></ul>
-    </section>
+  <section class="panel">
+    <div class="panel-title">ACTIVITY</div>
+    <ul id="log"><li class="empty">No activity yet.</li></ul>
+  </section>
 
-  {% endif %}
 </div>
 
-{% if authed %}
 <script>
 (function () {
   const $ = (id) => document.getElementById(id);
@@ -227,7 +195,6 @@
       body: JSON.stringify(body),
     };
     const r = await fetch(path, opts);
-    if (r.status === 401) { location.reload(); return null; }
     return r.json();
   }
 
@@ -290,15 +257,14 @@
 
   async function refresh() {
     try {
-      const s = await api("/api/status");
-      if (s) render(s);
+      render(await api("/api/status"));
     } catch (e) { /* network blip: the next tick retries */ }
   }
 
   $("power").onclick = async () => {
     if (!config) return;
     const r = await api("/api/control", { enabled: !config.enabled });
-    if (r && r.error) showMsg(r.error, true);
+    if (r.error) showMsg(r.error, true);
     refresh();
   };
 
@@ -309,7 +275,6 @@
       max_trades: parseInt($("maxTrades").value, 10),
       direction: $("direction").value,
     });
-    if (!r) return;
     if (r.error) { showMsg(r.error, true); return; }
     fill(r.config);
     showMsg("Saved. The EA picks it up within 3 seconds.", false);
@@ -320,6 +285,5 @@
   setInterval(refresh, 3000);
 })();
 </script>
-{% endif %}
 </body>
 </html>
