@@ -6,13 +6,11 @@ import time
 from datetime import datetime, timezone
 
 import requests
-from flask import Flask, abort, jsonify, redirect, render_template, request, session, url_for
+from flask import Flask, abort, jsonify, render_template, request
 
 app = Flask(__name__)
-app.secret_key = os.environ.get("SECRET_KEY", "change-me-please")
 
 PAIR_CODE = os.environ.get("PAIR_CODE", "DTAY89")
-DASHBOARD_PASSWORD = os.environ.get("DASHBOARD_PASSWORD", "")
 TG_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
 TG_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "")
 
@@ -73,12 +71,8 @@ def ea_online():
     return last > 0 and (time.time() - last) < EA_TIMEOUT_SECONDS
 
 
-def same_secret(given, expected):
-    return bool(expected) and hmac.compare_digest(str(given).encode(), expected.encode())
-
-
 def check_pair(code):
-    if not same_secret(code, PAIR_CODE):
+    if not hmac.compare_digest(str(code).encode(), PAIR_CODE.encode()):
         abort(403)
 
 
@@ -89,32 +83,9 @@ def to_int(value, default=0):
         return default
 
 
-def logged_in():
-    return session.get("ok") is True
-
-
 @app.get("/")
 def index():
-    return render_template(
-        "index.html",
-        authed=logged_in(),
-        no_password=not DASHBOARD_PASSWORD,
-        error=request.args.get("error"),
-    )
-
-
-@app.post("/login")
-def login():
-    if same_secret(request.form.get("password", ""), DASHBOARD_PASSWORD):
-        session["ok"] = True
-        return redirect(url_for("index"))
-    return redirect(url_for("index", error=1))
-
-
-@app.post("/logout")
-def logout():
-    session.clear()
-    return redirect(url_for("index"))
+    return render_template("index.html")
 
 
 # ---------- EA endpoints (the EA calls these) ----------
@@ -155,12 +126,10 @@ def ea_trade():
     return jsonify(ok=True)
 
 
-# ---------- Dashboard endpoints (the phone page calls these) ----------
+# ---------- Panel endpoints (the phone page calls these) ----------
 
 @app.get("/api/status")
 def status():
-    if not logged_in():
-        abort(401)
     online = ea_online()
     with lock:
         return jsonify({
@@ -173,8 +142,6 @@ def status():
 
 @app.post("/api/control")
 def control():
-    if not logged_in():
-        abort(401)
     data = request.get_json(force=True, silent=True) or {}
     with lock:
         new = dict(config)
